@@ -91,9 +91,21 @@ export default class GlyphRun {
 
   /**
    * The bounding box containing all glyphs in the run.
+   *
+   * A run with no glyphs (e.g. text laid out from the empty string) has an
+   * empty box at the origin, so its edges are finite and it can be unioned
+   * with other runs without poisoning the result with Infinity.
+   *
    * @type {BBox}
    */
   get bbox() {
+    // A run with no glyphs (e.g. the empty string) has no outline to measure.
+    // Return an empty box rather than the BBox accumulator's Infinity
+    // sentinels, so that combining runs with min/max keeps the result finite.
+    if (this.glyphs.length === 0) {
+      return new BBox(0, 0, 0, 0);
+    }
+
     let bbox = new BBox();
 
     let x = 0;

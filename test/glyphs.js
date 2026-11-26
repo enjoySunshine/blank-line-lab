@@ -121,6 +121,69 @@ describe('glyphs', function () {
       assert.equal(r.bbox.minY, -20);
       assert.equal(r.bbox.maxX, 5832);
       assert.equal(r.bbox.maxY, 1567);
+      assert.equal(r.advanceWidth, 5744);
+    });
+
+    it('should give an empty run a finite empty bbox', function () {
+      let r = font.layout('');
+      assert.equal(r.glyphs.length, 0);
+      assert.equal(r.advanceWidth, 0);
+      assert.deepStrictEqual(
+        [r.bbox.minX, r.bbox.minY, r.bbox.maxX, r.bbox.maxY],
+        [0, 0, 0, 0],
+      );
+      assert.ok(
+        [r.bbox.minX, r.bbox.minY, r.bbox.maxX, r.bbox.maxY].every(
+          Number.isFinite,
+        ),
+      );
+    });
+
+    it('should keep a space run finite and distinct from an empty run', function () {
+      let r = font.layout(' ');
+      assert.equal(r.advanceWidth, 532);
+      assert.deepStrictEqual(
+        [r.bbox.minX, r.bbox.minY, r.bbox.maxX, r.bbox.maxY],
+        [0, 0, 0, 0],
+      );
+    });
+
+    it('should lay out a lone combining acute as its own mark', function () {
+      let r = font.layout('́');
+      assert.equal(r.glyphs.length, 1);
+      assert.equal(r.advanceWidth, 0);
+      assert.deepStrictEqual(
+        [r.bbox.minX, r.bbox.minY, r.bbox.maxX, r.bbox.maxY],
+        [-755, 1241, -362, 1569],
+      );
+    });
+
+    it('should union a blank line with other runs without infinities', function () {
+      let lines = ['abc ef', '', '́'].map((line) => font.layout(line));
+      let union = {
+        minX: Math.min(...lines.map((r) => r.bbox.minX)),
+        minY: Math.min(...lines.map((r) => r.bbox.minY)),
+        maxX: Math.max(...lines.map((r) => r.bbox.maxX)),
+        maxY: Math.max(...lines.map((r) => r.bbox.maxY)),
+      };
+
+      assert.ok(Object.values(union).every(Number.isFinite));
+      assert.deepStrictEqual(union, {
+        minX: -755,
+        minY: -20,
+        maxX: 5832,
+        maxY: 1569,
+      });
+
+      // Without the blank line, the same union.
+      let withoutBlank = ['abc ef', '́'].map((line) => font.layout(line));
+      let expected = {
+        minX: Math.min(...withoutBlank.map((r) => r.bbox.minX)),
+        minY: Math.min(...withoutBlank.map((r) => r.bbox.minY)),
+        maxX: Math.max(...withoutBlank.map((r) => r.bbox.maxX)),
+        maxY: Math.max(...withoutBlank.map((r) => r.bbox.maxY)),
+      };
+      assert.deepStrictEqual(union, expected);
     });
 
     it('should get the advance width', function () {
